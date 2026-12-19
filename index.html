@@ -142,12 +142,20 @@
             <button id="prevBtn" class="btn-secondary">
               <i class="fa-solid fa-arrow-left"></i> ข้อก่อนหน้า
             </button>
-            <div class="mode-toggle-group">
+            <div class="mode-toggle-group" id="adminPracticeGroup" style="display:none;">
               <label class="switch-toggle" title="เปิดโหมดฝึกฝนเพื่อดูเฉลยทันที">
                 <input type="checkbox" id="practiceModeToggle">
                 <span class="slider round"></span>
               </label>
               <span class="mode-label">โหมดฝึกฝน (เฉลยทันที)</span>
+            </div>
+            <button id="adminUnlockBtn" class="btn-icon admin-btn" title="ปลดล็อกโหมดฝึกฝน (ผู้ดูเลยเท่านั้น)">
+              <i class="fa-solid fa-user-shield"></i>
+            </button>
+            <div id="adminPassBox" class="admin-pass-box" style="display:none;">
+              <input type="password" id="adminPassInput" placeholder="รหัสผ่านผู้ดูแล">
+              <button id="adminPassBtn" class="btn-secondary-sm">ปลดล็อก</button>
+              <span id="adminPassMsg" class="admin-msg"></span>
             </div>
             <button id="nextBtn" class="btn-primary">
               ข้อถัดไป <i class="fa-solid fa-arrow-right"></i>

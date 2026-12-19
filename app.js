@@ -21,6 +21,10 @@ const state = {
   isSubmitted: false
 };
 
+// Admin gate for practice mode (teacher-only). Change ADMIN_CODE to your own secret.
+const ADMIN_CODE = 'scimaster2026';
+let isAdminUnlocked = false;
+
 // Storage Keys Generator
 function getStorageKeys() {
   const prefixMap = {
@@ -84,7 +88,13 @@ const retryExamBtn = document.getElementById('retryExamBtn');
 // Initialize Application
 async function init() {
   updateSubjectThemeUI();
-  
+
+  // Restore admin unlock state for this session
+  isAdminUnlocked = localStorage.getItem('practice_admin_unlocked') === '1';
+  if (isAdminUnlocked) {
+    showAdminPracticeToggle();
+  }
+
   const dataFileMap = {
     science: 'quiz_data.json',
     math: 'quiz_math_data.json',
@@ -129,6 +139,27 @@ async function init() {
     console.error('Failed to load quiz data:', err);
     qTextDisplay.innerText = 'เกิดข้อผิดพลาดในการโหลดข้อสอบ กรุณารีเฟรชหน้านี้ใหม่';
   }
+}
+
+// Admin gate helpers for practice mode (teacher-only)
+function showAdminPracticeToggle() {
+  const group = document.getElementById('adminPracticeGroup');
+  const box = document.getElementById('adminPassBox');
+  const btn = document.getElementById('adminUnlockBtn');
+  if (group) group.style.display = 'flex';
+  if (box) box.style.display = 'none';
+  if (btn) btn.style.display = 'none';
+  localStorage.setItem('practice_admin_unlocked', '1');
+}
+
+function hideAdminPracticeToggle() {
+  const group = document.getElementById('adminPracticeGroup');
+  const box = document.getElementById('adminPassBox');
+  const btn = document.getElementById('adminUnlockBtn');
+  if (group) group.style.display = 'none';
+  if (box) box.style.display = 'none';
+  if (btn) btn.style.display = 'block';
+  localStorage.removeItem('practice_admin_unlocked');
 }
 
 // Switch Subject Function
@@ -645,12 +676,53 @@ function setupEventListeners() {
     renderQuestionGrid();
   });
 
-  // Practice Mode Toggle
-  practiceModeToggle.addEventListener('change', (e) => {
-    state.practiceMode = e.target.checked;
-    saveState();
-    renderCurrentQuestion();
-  });
+  // Practice Mode Toggle (admin-only)
+  if (practiceModeToggle) {
+    practiceModeToggle.addEventListener('change', (e) => {
+      if (!isAdminUnlocked) {
+        e.target.checked = false;
+        return;
+      }
+      state.practiceMode = e.target.checked;
+      saveState();
+      renderCurrentQuestion();
+    });
+  }
+
+  // Admin unlock button for practice mode
+  const adminUnlockBtn = document.getElementById('adminUnlockBtn');
+  const adminPassBox = document.getElementById('adminPassBox');
+  const adminPassInput = document.getElementById('adminPassInput');
+  const adminPassBtn = document.getElementById('adminPassBtn');
+  const adminPassMsg = document.getElementById('adminPassMsg');
+
+  if (adminUnlockBtn) {
+    adminUnlockBtn.addEventListener('click', () => {
+      if (isAdminUnlocked) return;
+      adminPassBox.style.display = 'block';
+      adminUnlockBtn.style.display = 'none';
+      adminPassInput.value = '';
+      adminPassMsg.textContent = '';
+      adminPassInput.focus();
+    });
+  }
+
+  if (adminPassBtn) {
+    adminPassBtn.addEventListener('click', () => {
+      const code = adminPassInput.value || '';
+      if (code === ADMIN_CODE) {
+        isAdminUnlocked = true;
+        showAdminPracticeToggle();
+        adminPassBox.style.display = 'none';
+        adminPassMsg.textContent = '';
+        // Re-render so practice mode state applies immediately if already checked
+        renderCurrentQuestion();
+      } else {
+        adminPassMsg.textContent = 'รหัสผ่านผิด กรุณาลองใหม่';
+        adminPassMsg.style.color = '#dc2626';
+      }
+    });
+  }
 
   // Section Filter Tabs
   const sectionTabs = document.querySelectorAll('.tab-btn');
