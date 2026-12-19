@@ -14,6 +14,7 @@ const state = {
   activeSectionFilter: 'ALL',
   paletteFilter: 'all', // 'all', 'unanswered', 'bookmarked'
   practiceMode: false,
+  revealedPrevIndex: null, // index of question whose explanation is revealed after pressing "ข้อถัดไป" (practice mode)
   timerSeconds: 3600,  // 60 minutes
   timerInterval: null,
   timerPaused: false,
@@ -70,6 +71,7 @@ const qNumberDisplay = document.getElementById('qNumberDisplay');
 const qTextDisplay = document.getElementById('qTextDisplay');
 const answerContainer = document.getElementById('answerContainer');
 const explanationBox = document.getElementById('explanationBox');
+const expHeaderTitle = document.getElementById('expHeaderTitle');
 const expCorrectAnswer = document.getElementById('expCorrectAnswer');
 const expText = document.getElementById('expText');
 
@@ -173,6 +175,7 @@ function hideAdminPracticeToggle() {
   sessionStorage.removeItem(ADMIN_SESSION_KEY);
   // Turn off practice mode when admin logs out
   state.practiceMode = false;
+  state.revealedPrevIndex = null;
   const toggle = document.getElementById('practiceModeToggle');
   if (toggle) toggle.checked = false;
 }
@@ -195,6 +198,7 @@ function switchSubject(newSubject) {
   state.activeSectionFilter = 'ALL';
   state.paletteFilter = 'all';
   state.practiceMode = false;
+  state.revealedPrevIndex = null;
   state.timerSeconds = 3600;
   state.timerPaused = false;
   state.timeSpentSeconds = 0;
@@ -410,6 +414,19 @@ function updateTimerUI() {
   }
 }
 
+// Fill and show the explanation box for a given question
+function fillExplanationBox(q, headerTitle) {
+  if (expHeaderTitle) expHeaderTitle.innerText = headerTitle;
+  if (q.section === 'MCQ' || q.section === 'TF') {
+    const correctTxt = q.section === 'MCQ' ? `ตัวเลือก: ${q.correctAnswer}` : (q.correctAnswer === 'True' ? 'จริง (True)' : 'เท็จ (False)');
+    expCorrectAnswer.innerHTML = `<strong>เฉลยที่ถูกต้อง:</strong> ${correctTxt}`;
+  } else {
+    expCorrectAnswer.innerHTML = `<strong>แนวคำตอบและเกณฑ์ประเมิน:</strong>`;
+  }
+  expText.innerText = q.explanation || q.correctAnswer || '';
+  explanationBox.style.display = 'block';
+}
+
 // Render Current Question
 function renderCurrentQuestion() {
   const q = state.questions[state.currentIndex];
@@ -558,16 +575,20 @@ function renderCurrentQuestion() {
     answerContainer.appendChild(saWrapper);
   }
 
-  // Explanation Box in Practice Mode or after submitted
-  if (state.practiceMode || state.isSubmitted) {
-    explanationBox.style.display = 'block';
-    if (q.section === 'MCQ' || q.section === 'TF') {
-      const correctTxt = q.section === 'MCQ' ? `ตัวเลือก: ${q.correctAnswer}` : (q.correctAnswer === 'True' ? 'จริง (True)' : 'เท็จ (False)');
-      expCorrectAnswer.innerHTML = `<strong>เฉลยที่ถูกต้อง:</strong> ${correctTxt}`;
+  // Explanation Box:
+  // - After submit: always show the current question's explanation.
+  // - Practice mode: never show the current question's explanation immediately.
+  //   It is revealed only after pressing "ข้อถัดไป" (shown here as the previous
+  //   question's explanation, so the student answers first, then sees theเฉลย).
+  if (state.isSubmitted) {
+    fillExplanationBox(q, 'คำอธิบายและเฉลยละเอียด');
+  } else if (state.practiceMode && state.revealedPrevIndex !== null) {
+    const prevQ = state.questions[state.revealedPrevIndex];
+    if (prevQ) {
+      fillExplanationBox(prevQ, `เฉลยข้อที่แล้ว (ข้อ ${state.revealedPrevIndex + 1})`);
     } else {
-      expCorrectAnswer.innerHTML = `<strong>แนวคำตอบและเกณฑ์ประเมิน:</strong>`;
+      explanationBox.style.display = 'none';
     }
-    expText.innerText = q.explanation || q.correctAnswer;
   } else {
     explanationBox.style.display = 'none';
   }
@@ -620,6 +641,7 @@ function renderQuestionGrid() {
     if (isBookmarked) cell.classList.add('bookmarked');
 
     cell.addEventListener('click', () => {
+      state.revealedPrevIndex = null;
       state.currentIndex = idx;
       saveState();
       renderCurrentQuestion();
@@ -663,6 +685,7 @@ function setupEventListeners() {
   // Navigation Buttons
   prevBtn.addEventListener('click', () => {
     if (state.currentIndex > 0) {
+      state.revealedPrevIndex = null;
       state.currentIndex--;
       saveState();
       renderCurrentQuestion();
@@ -671,6 +694,11 @@ function setupEventListeners() {
 
   nextBtn.addEventListener('click', () => {
     if (state.currentIndex < state.questions.length - 1) {
+      // In practice mode, reveal the explanation of the question being left
+      // as feedback when advancing to the next question.
+      if (state.practiceMode && !state.isSubmitted) {
+        state.revealedPrevIndex = state.currentIndex;
+      }
       state.currentIndex++;
       saveState();
       renderCurrentQuestion();
@@ -703,6 +731,7 @@ function setupEventListeners() {
         return;
       }
       state.practiceMode = e.target.checked;
+      state.revealedPrevIndex = null;
       saveState();
       renderCurrentQuestion();
     });
@@ -876,6 +905,7 @@ function setupEventListeners() {
     state.userAnswers = {};
     state.bookmarks.clear();
     state.currentIndex = 0;
+    state.revealedPrevIndex = null;
     state.timerSeconds = 3600;
     state.timeSpentSeconds = 0;
     state.timerPaused = false;
@@ -890,6 +920,7 @@ function setupEventListeners() {
 // Exam Submission & Grading
 function submitExam() {
   state.isSubmitted = true;
+  state.revealedPrevIndex = null;
   clearInterval(state.timerInterval);
 
   let totalScore = 0;
