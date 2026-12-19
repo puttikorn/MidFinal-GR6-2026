@@ -1,0 +1,75 @@
+=== extracted_text/page_1.txt ===
+
+=== extracted_text/page_2.txt ===
+
+=== extracted_text/page_3.txt ===
+
+=== extracted_text/page_4.txt ===
+
+=== extracted_text/page_5.txt ===
+
+=== extracted_text/page_6.txt ===
+
+=== extracted_text/page_7.txt ===
+
+=== extracted_text/page_8.txt ===
+
+=== extracted_text/page_9.txt ===
+
+=== extracted_text/page_10.txt ===
+
+=== extracted_text/page_11.txt ===
+
+=== extracted_text/page_12.txt ===
+
+=== extracted_text/page_13.txt ===
+
+=== extracted_text/page_14.txt ===
+
+=== extracted_text/page_15.txt ===
+
+=== extracted_text/page_16.txt ===
+
+=== extracted_text/page_17.txt ===
+
+=== extracted_text/page_18.txt ===
+
+=== extracted_text/page_19.txt ===
+
+=== extracted_text/page_20.txt ===
+
+=== extracted_text/page_21.txt ===
+
+=== extracted_text/page_22.txt ===
+
+=== extracted_text/page_23.txt ===
+
+=== extracted_text/page_24.txt ===
+
+=== extracted_text/page_25.txt ===
+
+=== extracted_text/page_26.txt ===
+
+=== extracted_text/page_27.txt ===
+
+=== extracted_text/page_28.txt ===
+
+=== extracted_text/page_29.txt ===
+
+=== extracted_text/page_30.txt ===
+
+=== extracted_text/page_31.txt ===
+
+=== extracted_text/page_32.txt ===
+
+=== extracted_text/page_33.txt ===
+
+=== extracted_text/page_34.txt ===
+
+=== extracted_text/page_35.txt ===
+
+=== extracted_text/page_36.txt ===
+
+=== extracted_text/page_37.txt ===
+
+=== extracted_text/page_38.txt ===
