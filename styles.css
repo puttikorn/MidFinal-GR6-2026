@@ -215,6 +215,11 @@ body {
   box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
 }
 
+.subject-pill.space-theme.active {
+  background: linear-gradient(135deg, #8b5cf6, var(--accent-indigo));
+  box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+}
+
 .header-center {
   display: flex;
   align-items: center;

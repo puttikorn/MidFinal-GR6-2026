@@ -35,6 +35,9 @@
           <button class="subject-pill" id="subMathBtn" data-subject="math" title="สลับไปวิชาคณิตศาสตร์">
             <i class="fa-solid fa-calculator"></i> คณิตศาสตร์
           </button>
+          <button class="subject-pill" id="subSpaceBtn" data-subject="space" title="สลับไปวิชาเทคโนโลยีอวกาศ">
+            <i class="fa-solid fa-rocket"></i> เทคโนโลยีอวกาศ
+          </button>
         </div>
       </div>
 
@@ -52,7 +55,7 @@
 
       <div class="header-right">
         <div class="progress-pill">
-          <span class="progress-text"><span id="answeredCount">0</span>/115 ข้อ</span>
+          <span class="progress-text"><span id="answeredCount">0</span>/<span id="totalQuestionsDisplay">115</span> ข้อ</span>
           <div class="progress-bar-bg">
             <div class="progress-bar-fill" id="overallProgressBar" style="width: 0%"></div>
           </div>
@@ -200,7 +203,7 @@
           <div class="score-banner" id="scoreBanner">
             <div class="score-circle">
               <span class="big-score" id="resTotalScore">0</span>
-              <span class="score-total">/ 150</span>
+              <span class="score-total" id="resScoreTotal">/ 150</span>
             </div>
             <div class="score-status">
               <h3 id="resPassStatus" class="status-pass">ผ่านเกณฑ์ยอดเยี่ยม</h3>

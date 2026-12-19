@@ -23,7 +23,12 @@ const state = {
 
 // Storage Keys Generator
 function getStorageKeys() {
-  const prefix = state.currentSubject === 'math' ? 'mathmaster_gr6' : 'scimaster_gr6';
+  const prefixMap = {
+    science: 'scimaster_gr6',
+    math: 'mathmaster_gr6',
+    space: 'spacemaster_gr6'
+  };
+  const prefix = prefixMap[state.currentSubject] || 'scimaster_gr6';
   return {
     STORAGE_KEY: `${prefix}_exam_state_v1`,
     RESULT_KEY: `${prefix}_exam_result_v1`
@@ -37,6 +42,7 @@ const brandTitle = document.getElementById('brandTitle');
 const portalTitle = document.getElementById('portalTitle');
 const subSciBtn = document.getElementById('subSciBtn');
 const subMathBtn = document.getElementById('subMathBtn');
+const subSpaceBtn = document.getElementById('subSpaceBtn');
 
 const qSectionBadge = document.getElementById('qSectionBadge');
 const qTopicBadge = document.getElementById('qTopicBadge');
@@ -77,7 +83,12 @@ const retryExamBtn = document.getElementById('retryExamBtn');
 async function init() {
   updateSubjectThemeUI();
   
-  const dataFile = state.currentSubject === 'math' ? 'quiz_math_data.json' : 'quiz_data.json';
+  const dataFileMap = {
+    science: 'quiz_data.json',
+    math: 'quiz_math_data.json',
+    space: 'quiz_space_data.json'
+  };
+  const dataFile = dataFileMap[state.currentSubject] || 'quiz_data.json';
   
   try {
     const res = await fetch(dataFile);
@@ -98,10 +109,16 @@ async function init() {
       } catch (e) {
         console.warn('Could not restore result:', e);
       }
+      // Still refresh counts/grid so the background matches the current subject
+      updateSubjectCountsUI();
+      renderQuestionGrid();
+      renderCurrentQuestion();
+      updateProgressUI();
       return; // Don't restart timer or re-render exam
     }
 
     startTimer();
+    updateSubjectCountsUI();
     renderQuestionGrid();
     renderCurrentQuestion();
     updateProgressUI();
@@ -139,8 +156,17 @@ function switchSubject(newSubject) {
 }
 
 function updateSubjectThemeUI() {
+  if (subSciBtn) subSciBtn.classList.remove('active');
+  if (subMathBtn) {
+    subMathBtn.classList.remove('active');
+    subMathBtn.classList.remove('math-theme');
+  }
+  if (subSpaceBtn) {
+    subSpaceBtn.classList.remove('active');
+    subSpaceBtn.classList.remove('space-theme');
+  }
+
   if (state.currentSubject === 'math') {
-    if (subSciBtn) subSciBtn.classList.remove('active');
     if (subMathBtn) {
       subMathBtn.classList.add('active');
       subMathBtn.classList.add('math-theme');
@@ -149,14 +175,49 @@ function updateSubjectThemeUI() {
     if (brandIcon) brandIcon.className = 'fa-solid fa-calculator pulse-icon';
     if (portalTitle) portalTitle.innerText = 'ระบบทดสอบวัดผลการเรียนรู้คณิตศาสตร์ ป.6';
     document.title = 'MathMaster Gr.6 - ข้อสอบประเมินผลคณิตศาสตร์ ป.6 ฉบับออนไลน์';
+  } else if (state.currentSubject === 'space') {
+    if (subSpaceBtn) {
+      subSpaceBtn.classList.add('active');
+      subSpaceBtn.classList.add('space-theme');
+    }
+    if (brandTitle) brandTitle.innerText = 'SPACEMASTER GR.6';
+    if (brandIcon) brandIcon.className = 'fa-solid fa-rocket pulse-icon';
+    if (portalTitle) portalTitle.innerText = 'ระบบทดสอบวัดผลการเรียนรู้เทคโนโลยีอวกาศ ป.6';
+    document.title = 'SpaceMaster Gr.6 - ข้อสอบประเมินผลเทคโนโลยีอวกาศ ป.6 ฉบับออนไลน์';
   } else {
-    if (subMathBtn) subMathBtn.classList.remove('active');
     if (subSciBtn) subSciBtn.classList.add('active');
     if (brandTitle) brandTitle.innerText = 'SCIMASTER GR.6';
     if (brandIcon) brandIcon.className = 'fa-solid fa-atom pulse-icon';
     if (portalTitle) portalTitle.innerText = 'ระบบทดสอบวัดผลการเรียนรู้วิทยาศาสตร์ ป.6';
     document.title = 'SciMaster Gr.6 - ข้อสอบประเมินผลวิทยาศาสตร์ ป.6 ฉบับออนไลน์';
   }
+}
+
+// Update dynamic counts in tabs, progress, and palette based on loaded subject data
+function updateSubjectCountsUI() {
+  const total = state.questions.length || 0;
+  const counts = { ALL: total, MCQ: 0, TF: 0, Scenario: 0, ShortAnswer: 0 };
+  state.questions.forEach(q => { counts[q.section] = (counts[q.section] || 0) + 1; });
+
+  const totalDisplay = document.getElementById('totalQuestionsDisplay');
+  if (totalDisplay) totalDisplay.innerText = total;
+
+  const allChip = document.querySelector('.filter-chip[data-filter="all"]');
+  if (allChip) allChip.innerText = `ทั้งหมด (${total})`;
+
+  const tabConfig = {
+    ALL: { icon: 'fa-layer-group', label: 'ทั้งหมด' },
+    MCQ: { icon: 'fa-list-check', label: 'ส่วน A: ปรนัย' },
+    TF: { icon: 'fa-circle-check', label: 'ส่วน B: ถูก/ผิด' },
+    Scenario: { icon: 'fa-flask-vial', label: 'ส่วน C: สถานการณ์' },
+    ShortAnswer: { icon: 'fa-pen-to-square', label: 'ส่วน D: อัตนัย' }
+  };
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    const sec = btn.dataset.section;
+    const cfg = tabConfig[sec];
+    if (!cfg) return;
+    btn.innerHTML = `<i class="fa-solid ${cfg.icon}"></i> ${cfg.label} (${counts[sec] || 0})`;
+  });
 }
 
 // Restore result modal from saved result data (after server reset)
@@ -177,19 +238,25 @@ function restoreResultModal(r) {
   const mins = Math.floor(r.timeSpentSeconds / 60);
   const secs = r.timeSpentSeconds % 60;
   document.getElementById('resTimeSpent').innerHTML = `<i class="fa-regular fa-clock"></i> ใช้เวลาทำข้อสอบ: ${mins} นาที ${secs} วินาที`;
-  document.getElementById('scoreSecA').innerText = `${r.secAScore}/60`;
-  document.getElementById('pctSecA').innerText  = `${Math.round((r.secAScore/60)*100)}%`;
-  document.getElementById('barSecA').style.width = `${(r.secAScore/60)*100}%`;
-  document.getElementById('scoreSecB').innerText = `${r.secBScore}/30`;
-  document.getElementById('pctSecB').innerText  = `${Math.round((r.secBScore/30)*100)}%`;
-  document.getElementById('barSecB').style.width = `${(r.secBScore/30)*100}%`;
-  document.getElementById('scoreSecC').innerText = `${r.secCScore}/30`;
-  document.getElementById('pctSecC').innerText  = `${Math.round((r.secCScore/30)*100)}%`;
-  document.getElementById('barSecC').style.width = `${(r.secCScore/30)*100}%`;
-  document.getElementById('scoreSecD').innerText = `${r.secDScore}/30`;
-  document.getElementById('pctSecD').innerText  = `${Math.round((r.secDScore/30)*100)}%`;
-  document.getElementById('barSecD').style.width = `${(r.secDScore/30)*100}%`;
+  const secTotals = getSectionTotals();
+  const secScores = { MCQ: r.secAScore, TF: r.secBScore, Scenario: r.secCScore, ShortAnswer: r.secDScore };
+  [['A','MCQ'],['B','TF'],['C','Scenario'],['D','ShortAnswer']].forEach(([letter, key]) => {
+    const total = secTotals[key] || 1;
+    const score = secScores[key] || 0;
+    document.getElementById('scoreSec' + letter).innerText = `${score}/${total}`;
+    document.getElementById('pctSec' + letter).innerText  = `${Math.round((score/total)*100)}%`;
+    document.getElementById('barSec' + letter).style.width = `${(score/total)*100}%`;
+  });
+  const scoreTotalEl = document.getElementById('resScoreTotal');
+  if (scoreTotalEl) scoreTotalEl.innerText = `/ ${maxScore}`;
   resultModal.style.display = 'flex';
+}
+
+// Get per-section maximum points from meta
+function getSectionTotals() {
+  const totals = { MCQ: 0, TF: 0, Scenario: 0, ShortAnswer: 0 };
+  (state.meta.sections || []).forEach(s => { totals[s.key] = s.totalPoints; });
+  return totals;
 }
 
 // LocalStorage Persistence
@@ -520,6 +587,9 @@ function setupEventListeners() {
   if (subMathBtn) {
     subMathBtn.addEventListener('click', () => switchSubject('math'));
   }
+  if (subSpaceBtn) {
+    subSpaceBtn.addEventListener('click', () => switchSubject('space'));
+  }
 
   // Navigation Buttons
   prevBtn.addEventListener('click', () => {
@@ -679,42 +749,49 @@ function submitExam() {
   clearInterval(state.timerInterval);
 
   let totalScore = 0;
-  let secAScore = 0; // max 60
-  let secBScore = 0; // max 30
-  let secCScore = 0; // max 30
-  let secDScore = 0; // max 30
+  const sectionScores = { MCQ: 0, TF: 0, Scenario: 0, ShortAnswer: 0 };
+  const wrongTopics = {}; // topic -> count of wrong MCQ/TF
 
   state.questions.forEach(q => {
     const userAns = state.userAnswers[q.id];
-    if (!userAns) return;
+    if (!userAns) {
+      if (q.section === 'MCQ' || q.section === 'TF') {
+        wrongTopics[q.topic] = (wrongTopics[q.topic] || 0) + 1;
+      }
+      return;
+    }
 
     if (q.section === 'MCQ') {
       if (userAns.trim().toUpperCase() === q.correctAnswer.trim().toUpperCase()) {
         totalScore += q.points;
-        secAScore += q.points;
+        sectionScores.MCQ += q.points;
+      } else {
+        wrongTopics[q.topic] = (wrongTopics[q.topic] || 0) + 1;
       }
     } else if (q.section === 'TF') {
       if (userAns.trim().toLowerCase() === q.correctAnswer.trim().toLowerCase()) {
         totalScore += q.points;
-        secBScore += q.points;
+        sectionScores.TF += q.points;
+      } else {
+        wrongTopics[q.topic] = (wrongTopics[q.topic] || 0) + 1;
       }
     } else if (q.section === 'Scenario') {
       // Scenario-based text evaluation heuristic
       if (userAns.trim().length > 15) {
         totalScore += q.points;
-        secCScore += q.points;
+        sectionScores.Scenario += q.points;
       } else if (userAns.trim().length > 0) {
         totalScore += 1;
-        secCScore += 1;
+        sectionScores.Scenario += 1;
       }
     } else if (q.section === 'ShortAnswer') {
       // Short answer text evaluation heuristic
       if (userAns.trim().length > 20) {
         totalScore += q.points;
-        secDScore += q.points;
+        sectionScores.ShortAnswer += q.points;
       } else if (userAns.trim().length > 0) {
         totalScore += 1;
-        secDScore += 1;
+        sectionScores.ShortAnswer += 1;
       }
     }
   });
@@ -741,27 +818,37 @@ function submitExam() {
   const secs = state.timeSpentSeconds % 60;
   document.getElementById('resTimeSpent').innerHTML = `<i class="fa-regular fa-clock"></i> ใช้เวลาทำข้อสอบ: ${mins} นาที ${secs} วินาที`;
 
-  // Breakdown Bars
-  document.getElementById('scoreSecA').innerText = `${secAScore}/60`;
-  document.getElementById('pctSecA').innerText = `${Math.round((secAScore/60)*100)}%`;
-  document.getElementById('barSecA').style.width = `${(secAScore/60)*100}%`;
+  // Breakdown Bars (dynamic per section totals)
+  const secTotals = getSectionTotals();
+  [['A','MCQ'],['B','TF'],['C','Scenario'],['D','ShortAnswer']].forEach(([letter, key]) => {
+    const total = secTotals[key] || 1;
+    const score = sectionScores[key] || 0;
+    document.getElementById('scoreSec' + letter).innerText = `${score}/${total}`;
+    document.getElementById('pctSec' + letter).innerText = `${Math.round((score/total)*100)}%`;
+    document.getElementById('barSec' + letter).style.width = `${(score/total)*100}%`;
+  });
 
-  document.getElementById('scoreSecB').innerText = `${secBScore}/30`;
-  document.getElementById('pctSecB').innerText = `${Math.round((secBScore/30)*100)}%`;
-  document.getElementById('barSecB').style.width = `${(secBScore/30)*100}%`;
+  const scoreTotalEl = document.getElementById('resScoreTotal');
+  if (scoreTotalEl) scoreTotalEl.innerText = `/ ${maxScore}`;
 
-  document.getElementById('scoreSecC').innerText = `${secCScore}/30`;
-  document.getElementById('pctSecC').innerText = `${Math.round((secCScore/30)*100)}%`;
-  document.getElementById('barSecC').style.width = `${(secCScore/30)*100}%`;
-
-  document.getElementById('scoreSecD').innerText = `${secDScore}/30`;
-  document.getElementById('pctSecD').innerText = `${Math.round((secDScore/30)*100)}%`;
-  document.getElementById('barSecD').style.width = `${(secDScore/30)*100}%`;
+  // Knowledge gap analysis (dynamic from wrong MCQ/TF topics)
+  const gapList = document.getElementById('gapList');
+  if (gapList) {
+    const sorted = Object.entries(wrongTopics).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    if (sorted.length === 0) {
+      gapList.innerHTML = '<li>ยอดเยี่ยม! คุณตอบข้อปรนัยและถูก/ผิดได้ถูกต้องทั้งหมด ไม่พบจุดบกพร่องในส่วนนี้</li>';
+    } else {
+      gapList.innerHTML = sorted.map(([topic, count]) =>
+        `<li><strong>${topic}:</strong> ตอบผิด/ไม่ตอบ ${count} ข้อ ควรกลับไปทบทวนเนื้อหาและเฉลยเรื่องนี้เพิ่มเติม</li>`
+      ).join('');
+    }
+  }
 
   resultModal.style.display = 'flex';
 
   // Persist graded result so it survives a server reset or page reload
-  saveResult({ totalScore, secAScore, secBScore, secCScore, secDScore,
+  saveResult({ totalScore, secAScore: sectionScores.MCQ, secBScore: sectionScores.TF,
+               secCScore: sectionScores.Scenario, secDScore: sectionScores.ShortAnswer,
                isPassed, timeSpentSeconds: state.timeSpentSeconds });
   saveState(); // Also persist the final answers
 }
