@@ -21,9 +21,17 @@ const state = {
   isSubmitted: false
 };
 
-// Admin gate for practice mode (teacher-only). Change ADMIN_CODE to your own secret.
-const ADMIN_CODE = 'scimaster2026';
+// Admin gate for practice mode (teacher-only).
+// Password is stored as a SHA-256 hash so it is not visible in plain text in the source.
+// Default password: scimaster2026  (change ADMIN_HASH below to use your own password)
+const ADMIN_HASH = '657480d5a1d7f880a37962c302fca480df9b1f2ddcc72feaeb4a8fba0afd1b57'; // sha256('scimaster2026')
 let isAdminUnlocked = false;
+
+// Hash a string with SHA-256 and return hex
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
 
 // Storage Keys Generator
 function getStorageKeys() {
@@ -89,8 +97,8 @@ const retryExamBtn = document.getElementById('retryExamBtn');
 async function init() {
   updateSubjectThemeUI();
 
-  // Restore admin unlock state for this session
-  isAdminUnlocked = localStorage.getItem('practice_admin_unlocked') === '1';
+  // Restore admin unlock state for this session (sessionStorage: ends when tab closes)
+  isAdminUnlocked = sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
   if (isAdminUnlocked) {
     showAdminPracticeToggle();
   }
@@ -141,25 +149,32 @@ async function init() {
   }
 }
 
-// Admin gate helpers for practice mode (teacher-only)
+// Admin gate helpers for practice mode (teacher-only).
+// Session-based: uses sessionStorage so the admin session ends when the tab is closed.
+const ADMIN_SESSION_KEY = 'practice_admin_session';
+
 function showAdminPracticeToggle() {
   const group = document.getElementById('adminPracticeGroup');
-  const box = document.getElementById('adminPassBox');
-  const btn = document.getElementById('adminUnlockBtn');
+  const unlockBtn = document.getElementById('adminUnlockBtn');
+  const badge = document.getElementById('adminBadge');
   if (group) group.style.display = 'flex';
-  if (box) box.style.display = 'none';
-  if (btn) btn.style.display = 'none';
-  localStorage.setItem('practice_admin_unlocked', '1');
+  if (unlockBtn) unlockBtn.style.display = 'none';
+  if (badge) badge.style.display = 'inline-flex';
+  sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
 }
 
 function hideAdminPracticeToggle() {
   const group = document.getElementById('adminPracticeGroup');
-  const box = document.getElementById('adminPassBox');
-  const btn = document.getElementById('adminUnlockBtn');
+  const unlockBtn = document.getElementById('adminUnlockBtn');
+  const badge = document.getElementById('adminBadge');
   if (group) group.style.display = 'none';
-  if (box) box.style.display = 'none';
-  if (btn) btn.style.display = 'block';
-  localStorage.removeItem('practice_admin_unlocked');
+  if (unlockBtn) unlockBtn.style.display = 'inline-flex';
+  if (badge) badge.style.display = 'none';
+  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  // Turn off practice mode when admin logs out
+  state.practiceMode = false;
+  const toggle = document.getElementById('practiceModeToggle');
+  if (toggle) toggle.checked = false;
 }
 
 // Switch Subject Function
@@ -190,6 +205,10 @@ function switchSubject(newSubject) {
 }
 
 function updateSubjectThemeUI() {
+  // Apply full-page subject theme via body class (re-themes all accent colors)
+  document.body.classList.remove('theme-science', 'theme-math', 'theme-space', 'theme-eclipse');
+  document.body.classList.add('theme-' + state.currentSubject);
+
   if (subSciBtn) subSciBtn.classList.remove('active');
   if (subMathBtn) {
     subMathBtn.classList.remove('active');
@@ -689,38 +708,72 @@ function setupEventListeners() {
     });
   }
 
-  // Admin unlock button for practice mode
+  // Admin login modal (opens from the shield button)
   const adminUnlockBtn = document.getElementById('adminUnlockBtn');
-  const adminPassBox = document.getElementById('adminPassBox');
-  const adminPassInput = document.getElementById('adminPassInput');
-  const adminPassBtn = document.getElementById('adminPassBtn');
-  const adminPassMsg = document.getElementById('adminPassMsg');
+  const adminModal = document.getElementById('adminModal');
+  const adminModalClose = document.getElementById('adminModalClose');
+  const adminModalInput = document.getElementById('adminModalInput');
+  const adminModalMsg = document.getElementById('adminModalMsg');
+  const adminModalLogin = document.getElementById('adminModalLogin');
+  const adminLogoutBtn = document.getElementById('adminLogoutBtn');
 
-  if (adminUnlockBtn) {
-    adminUnlockBtn.addEventListener('click', () => {
-      if (isAdminUnlocked) return;
-      adminPassBox.style.display = 'block';
-      adminUnlockBtn.style.display = 'none';
-      adminPassInput.value = '';
-      adminPassMsg.textContent = '';
-      adminPassInput.focus();
-    });
+  function openAdminModal() {
+    if (isAdminUnlocked) return;
+    if (adminModal) adminModal.style.display = 'flex';
+    if (adminModalInput) adminModalInput.value = '';
+    if (adminModalMsg) { adminModalMsg.textContent = ''; adminModalMsg.className = 'admin-modal-msg'; }
+    if (adminModalInput) setTimeout(() => adminModalInput.focus(), 50);
   }
 
-  if (adminPassBtn) {
-    adminPassBtn.addEventListener('click', () => {
-      const code = adminPassInput.value || '';
-      if (code === ADMIN_CODE) {
-        isAdminUnlocked = true;
-        showAdminPracticeToggle();
-        adminPassBox.style.display = 'none';
-        adminPassMsg.textContent = '';
-        // Re-render so practice mode state applies immediately if already checked
-        renderCurrentQuestion();
-      } else {
-        adminPassMsg.textContent = 'รหัสผ่านผิด กรุณาลองใหม่';
-        adminPassMsg.style.color = '#dc2626';
-      }
+  function closeAdminModal() {
+    if (adminModal) adminModal.style.display = 'none';
+  }
+
+  async function tryAdminLogin() {
+    const code = adminModalInput ? adminModalInput.value : '';
+    if (!code) {
+      if (adminModalMsg) { adminModalMsg.textContent = 'กรุณากรอกรหัสผ่าน'; adminModalMsg.className = 'admin-modal-msg error'; }
+      return;
+    }
+    const hash = await sha256Hex(code);
+    if (hash === ADMIN_HASH) {
+      isAdminUnlocked = true;
+      showAdminPracticeToggle();
+      closeAdminModal();
+      renderCurrentQuestion();
+    } else {
+      if (adminModalMsg) { adminModalMsg.textContent = 'รหัสผ่านผิด กรุณาลองใหม่'; adminModalMsg.className = 'admin-modal-msg error'; }
+      if (adminModalInput) { adminModalInput.value = ''; adminModalInput.focus(); }
+    }
+  }
+
+  if (adminUnlockBtn) {
+    adminUnlockBtn.addEventListener('click', openAdminModal);
+  }
+  if (adminModalClose) {
+    adminModalClose.addEventListener('click', closeAdminModal);
+  }
+  if (adminModalLogin) {
+    adminModalLogin.addEventListener('click', tryAdminLogin);
+  }
+  if (adminModalInput) {
+    adminModalInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') tryAdminLogin();
+    });
+  }
+  // Close modal when clicking the backdrop (outside the card)
+  if (adminModal) {
+    adminModal.addEventListener('click', (e) => {
+      if (e.target === adminModal) closeAdminModal();
+    });
+  }
+  // Admin logout
+  if (adminLogoutBtn) {
+    adminLogoutBtn.addEventListener('click', () => {
+      isAdminUnlocked = false;
+      hideAdminPracticeToggle();
+      saveState();
+      renderCurrentQuestion();
     });
   }
 

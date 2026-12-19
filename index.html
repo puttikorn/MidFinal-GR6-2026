@@ -149,13 +149,14 @@
               </label>
               <span class="mode-label">โหมดฝึกฝน (เฉลยทันที)</span>
             </div>
-            <button id="adminUnlockBtn" class="btn-icon admin-btn" title="ปลดล็อกโหมดฝึกฝน (ผู้ดูเลยเท่านั้น)">
-              <i class="fa-solid fa-user-shield"></i>
-            </button>
-            <div id="adminPassBox" class="admin-pass-box" style="display:none;">
-              <input type="password" id="adminPassInput" placeholder="รหัสผ่านผู้ดูแล">
-              <button id="adminPassBtn" class="btn-secondary-sm">ปลดล็อก</button>
-              <span id="adminPassMsg" class="admin-msg"></span>
+            <div class="admin-controls" id="adminControls">
+              <button id="adminUnlockBtn" class="btn-icon admin-btn" title="เข้าสู่ระบบผู้ดูแล (Admin)">
+                <i class="fa-solid fa-user-shield"></i>
+              </button>
+              <span id="adminBadge" class="admin-badge" style="display:none;" title="คุณเข้าสู่ระบบผู้ดูแลแล้ว">
+                <i class="fa-solid fa-user-shield"></i> Admin
+                <button id="adminLogoutBtn" class="admin-logout-btn" title="ออกจากระบบผู้ดูแล"><i class="fa-solid fa-arrow-right-from-bracket"></i> ออก</button>
+              </span>
             </div>
             <button id="nextBtn" class="btn-primary">
               ข้อถัดไป <i class="fa-solid fa-arrow-right"></i>
@@ -200,6 +201,24 @@
           </button>
         </div>
       </aside>
+    </div>
+
+    <!-- Modal: Admin Login -->
+    <div class="modal-backdrop" id="adminModal" style="display: none;">
+      <div class="modal-card admin-modal-card">
+        <div class="modal-header">
+          <h2><i class="fa-solid fa-user-shield"></i> เข้าสู่ระบบผู้ดูแล (Admin)</h2>
+          <button class="close-modal-btn" id="adminModalClose">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="admin-modal-desc">โหมดฝึกฝน (เฉลยทันที) สำหรับผู้ดูแลเท่านั้น กรุณากรอกรหัสผ่าน</p>
+          <input type="password" id="adminModalInput" class="admin-modal-input" placeholder="รหัสผ่านผู้ดูแล" autocomplete="current-password">
+          <div id="adminModalMsg" class="admin-modal-msg"></div>
+        </div>
+        <div class="modal-footer">
+          <button id="adminModalLogin" class="btn-primary"><i class="fa-solid fa-right-to-bracket"></i> เข้าสู่ระบบ</button>
+        </div>
+      </div>
     </div>
 
     <!-- Modal: Results & Analytics Scorecard -->
