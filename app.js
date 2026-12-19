@@ -26,7 +26,8 @@ function getStorageKeys() {
   const prefixMap = {
     science: 'scimaster_gr6',
     math: 'mathmaster_gr6',
-    space: 'spacemaster_gr6'
+    space: 'spacemaster_gr6',
+    eclipse: 'eclipsemaster_gr6'
   };
   const prefix = prefixMap[state.currentSubject] || 'scimaster_gr6';
   return {
@@ -43,6 +44,7 @@ const portalTitle = document.getElementById('portalTitle');
 const subSciBtn = document.getElementById('subSciBtn');
 const subMathBtn = document.getElementById('subMathBtn');
 const subSpaceBtn = document.getElementById('subSpaceBtn');
+const subEclipseBtn = document.getElementById('subEclipseBtn');
 
 const qSectionBadge = document.getElementById('qSectionBadge');
 const qTopicBadge = document.getElementById('qTopicBadge');
@@ -86,7 +88,8 @@ async function init() {
   const dataFileMap = {
     science: 'quiz_data.json',
     math: 'quiz_math_data.json',
-    space: 'quiz_space_data.json'
+    space: 'quiz_space_data.json',
+    eclipse: 'quiz_eclipse_data.json'
   };
   const dataFile = dataFileMap[state.currentSubject] || 'quiz_data.json';
   
@@ -165,6 +168,10 @@ function updateSubjectThemeUI() {
     subSpaceBtn.classList.remove('active');
     subSpaceBtn.classList.remove('space-theme');
   }
+  if (subEclipseBtn) {
+    subEclipseBtn.classList.remove('active');
+    subEclipseBtn.classList.remove('eclipse-theme');
+  }
 
   if (state.currentSubject === 'math') {
     if (subMathBtn) {
@@ -184,6 +191,15 @@ function updateSubjectThemeUI() {
     if (brandIcon) brandIcon.className = 'fa-solid fa-rocket pulse-icon';
     if (portalTitle) portalTitle.innerText = 'ระบบทดสอบวัดผลการเรียนรู้เทคโนโลยีอวกาศ ป.6';
     document.title = 'SpaceMaster Gr.6 - ข้อสอบประเมินผลเทคโนโลยีอวกาศ ป.6 ฉบับออนไลน์';
+  } else if (state.currentSubject === 'eclipse') {
+    if (subEclipseBtn) {
+      subEclipseBtn.classList.add('active');
+      subEclipseBtn.classList.add('eclipse-theme');
+    }
+    if (brandTitle) brandTitle.innerText = 'ECLIPSEMASTER GR.6';
+    if (brandIcon) brandIcon.className = 'fa-solid fa-moon pulse-icon';
+    if (portalTitle) portalTitle.innerText = 'ระบบทดสอบวัดผลการเรียนรู้เรื่อง การเกิดจันทรุปราคา ป.6';
+    document.title = 'EclipseMaster Gr.6 - ข้อสอบประเมินผลเรื่อง การเกิดจันทรุปราคา ป.6 ฉบับออนไลน์';
   } else {
     if (subSciBtn) subSciBtn.classList.add('active');
     if (brandTitle) brandTitle.innerText = 'SCIMASTER GR.6';
@@ -589,6 +605,9 @@ function setupEventListeners() {
   }
   if (subSpaceBtn) {
     subSpaceBtn.addEventListener('click', () => switchSubject('space'));
+  }
+  if (subEclipseBtn) {
+    subEclipseBtn.addEventListener('click', () => switchSubject('eclipse'));
   }
 
   // Navigation Buttons
