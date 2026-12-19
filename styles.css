@@ -742,6 +742,60 @@ body {
   line-height: 1.6;
 }
 
+/* Wrong/Correct feedback banners inside the explanation box */
+.exp-result {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--radius-full);
+  margin-bottom: 0.6rem;
+}
+
+.exp-result.wrong {
+  color: #fb7185;
+  background: rgba(244, 63, 94, 0.15);
+  border: 1px solid rgba(244, 63, 94, 0.4);
+}
+
+.exp-result.correct {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.exp-ans-row {
+  font-size: 0.95rem;
+  color: var(--text-main);
+  margin-bottom: 0.35rem;
+  line-height: 1.5;
+}
+
+.exp-user-wrong {
+  color: #fb7185;
+  font-weight: 600;
+}
+
+.exp-correct-text {
+  color: #34d399;
+  font-weight: 600;
+}
+
+/* True/False card highlights in practice mode */
+.tf-card.correct-highlight {
+  border-color: var(--accent-emerald) !important;
+  background: rgba(16, 185, 129, 0.18) !important;
+  color: #34d399;
+}
+
+.tf-card.wrong-highlight {
+  border-color: var(--accent-rose) !important;
+  background: rgba(244, 63, 94, 0.18) !important;
+  color: #fb7185;
+}
+
 /* Question Footer Navigation */
 .q-footer {
   display: flex;
