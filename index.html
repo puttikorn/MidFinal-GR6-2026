@@ -155,6 +155,7 @@
               </button>
               <span id="adminBadge" class="admin-badge" style="display:none;" title="คุณเข้าสู่ระบบผู้ดูแลแล้ว">
                 <i class="fa-solid fa-user-shield"></i> Admin
+                <button id="adminChangePwdBtn" class="admin-pwd-btn" title="เปลี่ยน / รีเซ็ตรหัสผ่านผู้ดูแล"><i class="fa-solid fa-key"></i></button>
                 <button id="adminLogoutBtn" class="admin-logout-btn" title="ออกจากระบบผู้ดูแล"><i class="fa-solid fa-arrow-right-from-bracket"></i> ออก</button>
               </span>
             </div>
@@ -214,9 +215,30 @@
           <p class="admin-modal-desc">โหมดฝึกฝน (เฉลยทันที) สำหรับผู้ดูแลเท่านั้น กรุณากรอกรหัสผ่าน</p>
           <input type="password" id="adminModalInput" class="admin-modal-input" placeholder="รหัสผ่านผู้ดูแล" autocomplete="current-password">
           <div id="adminModalMsg" class="admin-modal-msg"></div>
+          <button type="button" id="forgotPwdLink" class="admin-forgot-link" style="display:none;"><i class="fa-solid fa-rotate-left"></i> ลืมรหัสผ่าน? รีเซ็ตเป็นค่าเริ่มต้น</button>
         </div>
         <div class="modal-footer">
           <button id="adminModalLogin" class="btn-primary"><i class="fa-solid fa-right-to-bracket"></i> เข้าสู่ระบบ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Change Admin Password -->
+    <div class="modal-backdrop" id="changePwdModal" style="display: none;">
+      <div class="modal-card admin-modal-card">
+        <div class="modal-header">
+          <h2><i class="fa-solid fa-key"></i> เปลี่ยนรหัสผ่านผู้ดูแล</h2>
+          <button class="close-modal-btn" id="changePwdClose">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="admin-modal-desc">ตั้งรหัสผ่านใหม่สำหรับเข้าสู่ระบบผู้ดูแล (เก็บไว้ในเบราว์เซอร์/เครื่องนี้เท่านั้น)</p>
+          <input type="password" id="newPwdInput" class="admin-modal-input" placeholder="รหัสผ่านใหม่" autocomplete="new-password">
+          <input type="password" id="confirmPwdInput" class="admin-modal-input" placeholder="ยืนยันรหัสผ่านใหม่" autocomplete="new-password" style="margin-top: 0.6rem;">
+          <div id="changePwdMsg" class="admin-modal-msg"></div>
+          <button type="button" id="resetPwdBtn" class="admin-reset-link"><i class="fa-solid fa-rotate-left"></i> รีเซ็ตเป็นค่าเริ่มต้น (scimaster2026)</button>
+        </div>
+        <div class="modal-footer">
+          <button id="savePwdBtn" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> บันทึก รหัสผ่านใหม่</button>
         </div>
       </div>
     </div>

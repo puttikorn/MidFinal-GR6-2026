@@ -1007,6 +1007,55 @@ input:checked + .slider:before {
   color: var(--accent-rose);
 }
 
+.admin-modal-msg.success {
+  color: var(--accent-emerald);
+}
+
+/* Change-password (key) button inside the admin badge */
+.admin-pwd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 0.2rem;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  background: transparent;
+  color: var(--accent-emerald);
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.admin-pwd-btn:hover {
+  background: rgba(16, 185, 129, 0.18);
+}
+
+/* Reset-to-default links (login modal recovery + change-password modal) */
+.admin-forgot-link,
+.admin-reset-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-family: var(--font-body);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: var(--transition);
+}
+
+.admin-forgot-link:hover,
+.admin-reset-link:hover {
+  color: var(--accent-cyan);
+}
+
 /* Right Pane: Question Palette */
 .sidebar-palette {
   width: 380px;

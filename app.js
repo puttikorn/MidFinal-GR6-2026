@@ -22,15 +22,39 @@ const state = {
 };
 
 // Admin gate for practice mode (teacher-only).
-// Password is stored as a SHA-256 hash so it is not visible in plain text in the source.
-// Default password: scimaster2026  (change ADMIN_HASH below to use your own password)
+// The default password is stored as a SHA-256 hash so it is not visible in plain text in the source.
+// Default password: scimaster2026
+// The teacher can also set a custom password from the in-app UI. It is stored in localStorage
+// (this browser/device only) and overrides the default below. "Reset to default" clears it.
 const ADMIN_HASH = '657480d5a1d7f880a37962c302fca480df9b1f2ddcc72feaeb4a8fba0afd1b57'; // sha256('scimaster2026')
+const ADMIN_DEFAULT_PASSWORD = 'scimaster2026';
+const ADMIN_CUSTOM_HASH_KEY = 'admin_password_hash_v1';
 let isAdminUnlocked = false;
 
 // Hash a string with SHA-256 and return hex
 async function sha256Hex(str) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Hash used for login validation: the teacher's custom password (if set), otherwise the default.
+function getAdminHash() {
+  return localStorage.getItem(ADMIN_CUSTOM_HASH_KEY) || ADMIN_HASH;
+}
+
+// True if a custom admin password has been set on this browser.
+function hasCustomAdminPassword() {
+  return !!localStorage.getItem(ADMIN_CUSTOM_HASH_KEY);
+}
+
+// Store a new custom admin password hash.
+function saveCustomAdminHash(hash) {
+  localStorage.setItem(ADMIN_CUSTOM_HASH_KEY, hash);
+}
+
+// Remove the custom password so login reverts to the default.
+function clearCustomAdminHash() {
+  localStorage.removeItem(ADMIN_CUSTOM_HASH_KEY);
 }
 
 // Storage Keys Generator
@@ -751,6 +775,9 @@ function setupEventListeners() {
     if (adminModal) adminModal.style.display = 'flex';
     if (adminModalInput) adminModalInput.value = '';
     if (adminModalMsg) { adminModalMsg.textContent = ''; adminModalMsg.className = 'admin-modal-msg'; }
+    // Only offer the "reset to default" recovery link when a custom password was actually set
+    const forgotLink = document.getElementById('forgotPwdLink');
+    if (forgotLink) forgotLink.style.display = hasCustomAdminPassword() ? 'inline-flex' : 'none';
     if (adminModalInput) setTimeout(() => adminModalInput.focus(), 50);
   }
 
@@ -765,7 +792,7 @@ function setupEventListeners() {
       return;
     }
     const hash = await sha256Hex(code);
-    if (hash === ADMIN_HASH) {
+    if (hash === getAdminHash()) {
       isAdminUnlocked = true;
       showAdminPracticeToggle();
       closeAdminModal();
@@ -803,6 +830,85 @@ function setupEventListeners() {
       hideAdminPracticeToggle();
       saveState();
       renderCurrentQuestion();
+    });
+  }
+
+  // Admin: change / reset password
+  const adminChangePwdBtn = document.getElementById('adminChangePwdBtn');
+  const changePwdModal = document.getElementById('changePwdModal');
+  const changePwdClose = document.getElementById('changePwdClose');
+  const newPwdInput = document.getElementById('newPwdInput');
+  const confirmPwdInput = document.getElementById('confirmPwdInput');
+  const changePwdMsg = document.getElementById('changePwdMsg');
+  const savePwdBtn = document.getElementById('savePwdBtn');
+  const resetPwdBtn = document.getElementById('resetPwdBtn');
+
+  function openChangePwdModal() {
+    if (changePwdModal) changePwdModal.style.display = 'flex';
+    if (newPwdInput) newPwdInput.value = '';
+    if (confirmPwdInput) confirmPwdInput.value = '';
+    if (changePwdMsg) { changePwdMsg.textContent = ''; changePwdMsg.className = 'admin-modal-msg'; }
+    if (newPwdInput) setTimeout(() => newPwdInput.focus(), 50);
+  }
+
+  function closeChangePwdModal() {
+    if (changePwdModal) changePwdModal.style.display = 'none';
+  }
+
+  function setChangePwdMsg(text, type) {
+    if (changePwdMsg) {
+      changePwdMsg.textContent = text;
+      changePwdMsg.className = 'admin-modal-msg' + (type ? ' ' + type : '');
+    }
+  }
+
+  if (adminChangePwdBtn) {
+    adminChangePwdBtn.addEventListener('click', openChangePwdModal);
+  }
+  if (changePwdClose) {
+    changePwdClose.addEventListener('click', closeChangePwdModal);
+  }
+  if (changePwdModal) {
+    changePwdModal.addEventListener('click', (e) => {
+      if (e.target === changePwdModal) closeChangePwdModal();
+    });
+  }
+  if (savePwdBtn) {
+    savePwdBtn.addEventListener('click', async () => {
+      const np = newPwdInput ? newPwdInput.value : '';
+      const cp = confirmPwdInput ? confirmPwdInput.value : '';
+      if (!np) { setChangePwdMsg('กรุณากรอกรหัสผ่านใหม่', 'error'); return; }
+      if (np.length < 4) { setChangePwdMsg('รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัวอักษร', 'error'); return; }
+      if (np !== cp) { setChangePwdMsg('รหัสผ่านใหม่ไม่ตรงกัน กรุณากรอกยืนยันให้ถูกต้อง', 'error'); return; }
+      const hash = await sha256Hex(np);
+      saveCustomAdminHash(hash);
+      setChangePwdMsg('เปลี่ยนรหัสผ่านเรียบร้อย', 'success');
+      if (newPwdInput) newPwdInput.value = '';
+      if (confirmPwdInput) confirmPwdInput.value = '';
+      setTimeout(closeChangePwdModal, 1200);
+    });
+  }
+  if (resetPwdBtn) {
+    resetPwdBtn.addEventListener('click', () => {
+      clearCustomAdminHash();
+      setChangePwdMsg(`รีเซ็ตเป็นค่าเริ่มต้นแล้ว (รหัสผ่าน: ${ADMIN_DEFAULT_PASSWORD})`, 'success');
+      if (newPwdInput) newPwdInput.value = '';
+      if (confirmPwdInput) confirmPwdInput.value = '';
+    });
+  }
+
+  // Login modal: forgot-password recovery — reset a custom password back to the default
+  const forgotPwdLink = document.getElementById('forgotPwdLink');
+  if (forgotPwdLink) {
+    forgotPwdLink.addEventListener('click', () => {
+      clearCustomAdminHash();
+      if (adminModalMsg) {
+        adminModalMsg.textContent = `รีเซ็ตรหัสผ่านเป็นค่าเริ่มต้นแล้ว กรุณาใช้รหัสผ่าน: ${ADMIN_DEFAULT_PASSWORD}`;
+        adminModalMsg.className = 'admin-modal-msg success';
+      }
+      if (adminModalInput) { adminModalInput.value = ''; adminModalInput.focus(); }
+      const link = document.getElementById('forgotPwdLink');
+      if (link) link.style.display = 'none';
     });
   }
 
